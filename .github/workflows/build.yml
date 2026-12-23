@@ -12,6 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # 与本机历史 debug 签名一致的证书 SHA-256（升级可直接覆盖安装）
+      SIGN_SHA256: bf901e853551613bff4298efecd9c493ce31a20af2b22227dd7d87868dd0e006
 
     steps:
       - name: Checkout
@@ -31,16 +34,11 @@ jobs:
       - name: Install SDK packages
         run: sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Prepare signing key
+      - name: Restore fixed signing key
         run: |
           mkdir -p ~/.android
-          if [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore ~/.android/debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          base64 -d signing/debug.keystore.b64 > ~/.android/debug.keystore
+          chmod 600 ~/.android/debug.keystore
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -58,6 +56,17 @@ jobs:
 
       - name: Assemble release
         run: gradle --no-daemon --stacktrace assembleRelease
+
+      - name: Verify signed with fixed key
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | tee /tmp/certs.txt
+          got=$(grep -m1 'certificate SHA-256 digest' /tmp/certs.txt | awk '{print $NF}')
+          echo "签名 SHA-256: $got"
+          if [ "$got" != "$SIGN_SHA256" ]; then
+            echo "::error::签名指纹不一致，期望 $SIGN_SHA256，实际 $got"
+            exit 1
+          fi
 
       - name: Report size
         run: |
