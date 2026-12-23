@@ -1,0 +1,7 @@
+# libxposed 模块元数据（java.util.Properties 格式）
+# 必填项
+minApiVersion=102
+targetApiVersion=102
+# 可选项
+staticScope=true
+exceptionMode=protective

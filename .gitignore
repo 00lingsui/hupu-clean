@@ -1,0 +1,15 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+
+# --- 盘点整理追加（2026-12-23） ---
+*.apk
+*.log
+.workbuddy/
